@@ -37,6 +37,12 @@ python client.py --host 127.0.0.1 --port 6767
 
 Any other `--host` is refused with exit code 2 (`refused: local-only build`).
 
+On boot the server asks for a Discord webhook before it starts listening:
+```
+Discord webhook (blank = client default): https://discord.com/api/webhooks/...
+```
+That URL is sent along with every `ss`, so the client posts there even if no `--webhook` was passed to it. Leave blank to use the baked-in default. Set `PAYL0AD_SKIP_WEBHOOK_PROMPT=1` to skip the prompt.
+
 Webhook default is baked into `client.py` (`DISCORD_WEBHOOK`); override with `--webhook` or env `PAYL0AD_WEBHOOK`.
 To run the packed client: `python client_packed.py --host <server-ip> --port 6767` (edit `CLIENT_FILE` in `run_client.bat` or pass args).
 
