@@ -156,6 +156,7 @@ class ServerApp:
         self.viewer = None
         self.listening = True
         self.prompt_redraw = None  # set by console
+        self.webhook = ""
 
     def start(self):
         self.viewer = Viewer(self.on_viewer_closed)
@@ -264,6 +265,34 @@ class Terminal:
         self.running = True
         self.last_pump = 0
 
+    def ask_webhook(self):
+        """Blocking boot prompt: collect the Discord webhook before the server starts."""
+        sys.stdout.write("Discord webhook (blank = client default): ")
+        sys.stdout.flush()
+        buf = ""
+        while True:
+            if msvcrt.kbhit():
+                ch = msvcrt.getwch()
+                if ch in ("\x00", "\xe0"):
+                    msvcrt.getwch()
+                    continue
+                if ch == "\r":
+                    sys.stdout.write("\n")
+                    sys.stdout.flush()
+                    return buf.strip()
+                if ch == "\x08":
+                    if buf:
+                        buf = buf[:-1]
+                        sys.stdout.write("\b \b")
+                        sys.stdout.flush()
+                elif ch == "\x03":
+                    raise KeyboardInterrupt
+                elif ch.isprintable():
+                    buf += ch
+                    sys.stdout.write(ch)
+                    sys.stdout.flush()
+            time.sleep(0.01)
+
     def width(self):
         return shutil.get_terminal_size((100, 30)).columns
 
@@ -296,7 +325,10 @@ class Terminal:
         if low == "clear":
             self.clear_screen()
             return
-        if not self.app.send(text):
+        payload = text
+        if low == "ss" and getattr(self.app, "webhook", ""):
+            payload = "ss " + self.app.webhook
+        if not self.app.send(payload):
             return
         if self.app.viewer:
             if low == "view":
@@ -376,6 +408,13 @@ def main():
     term = Terminal(app)
     app.out = term.print
     app.prompt_redraw = term.redraw
+    if os.environ.get("PAYL0AD_SKIP_WEBHOOK_PROMPT") == "1":
+        app.webhook = os.environ.get("PAYL0AD_WEBHOOK", "")
+    else:
+        try:
+            app.webhook = term.ask_webhook()
+        except KeyboardInterrupt:
+            return
     app.start()
     try:
         term.loop()
