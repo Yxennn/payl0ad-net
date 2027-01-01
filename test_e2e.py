@@ -93,7 +93,8 @@ def test_server_boots():
     port = PORT + 1
     p = subprocess.Popen([sys.executable, os.path.join(BASE, "server.py"), "--host", "127.0.0.1", "--port", str(port)],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                         creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0))
+                         creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0),
+                         env={**os.environ, "PAYL0AD_SKIP_WEBHOOK_PROMPT": "1"})
     ok = False
     deadline = time.time() + 5
     while time.time() < deadline:
